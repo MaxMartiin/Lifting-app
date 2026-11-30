@@ -1,5 +1,6 @@
 // Shared building blocks. Palette tokens only: ivory, charcoal, mist, slate.
 // Contrast rules: ivory-on-slate is only ever bold; charcoal is never on slate; mist is never text.
+import { useState } from 'react'
 import { AlertIcon, ArrowLeftIcon, CheckIcon } from './icons.jsx'
 
 export function Screen({ children, className = '' }) {
@@ -88,6 +89,66 @@ export function TextInput({ id, label, ...props }) {
         className="min-h-14 w-full rounded-xl border-2 border-mist bg-ivory px-4 text-base text-charcoal outline-none transition placeholder:text-charcoal/60 focus:border-slate"
         {...props}
       />
+    </div>
+  )
+}
+
+/** Confirmation message (check icon + text), e.g. after removing something. */
+export function InfoBanner({ message, onDismiss }) {
+  if (!message) return null
+  return (
+    <div role="status" className="mb-4 flex items-start gap-3 rounded-2xl border-2 border-mist bg-ivory p-4 text-charcoal animate-fade-in">
+      <CheckIcon className="mt-0.5 size-5 shrink-0" />
+      <p className="flex-1 text-sm font-semibold leading-snug">{message}</p>
+      {onDismiss && (
+        <button type="button" onClick={onDismiss} aria-label="Dismiss" className="-my-2 -mr-1 min-h-10 min-w-10 shrink-0 rounded-lg text-lg font-bold">
+          ×
+        </button>
+      )}
+    </div>
+  )
+}
+
+/**
+ * Two-step remove: a quiet "Remove …" button, then an inline confirm that explains
+ * what happens to history. `onRemove` should throw on failure.
+ */
+export function RemoveControl({ label, explanation, onRemove }) {
+  const [confirming, setConfirming] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState(null)
+
+  async function remove() {
+    setBusy(true)
+    setError(null)
+    try {
+      await onRemove()
+    } catch (err) {
+      setError(`Not removed. ${err.message}`)
+      setBusy(false)
+    }
+  }
+
+  if (!confirming) {
+    return (
+      <Button variant="secondary" className="mt-3" onClick={() => setConfirming(true)}>
+        {label}
+      </Button>
+    )
+  }
+  return (
+    <div role="alertdialog" aria-label={label} className="mt-3 rounded-2xl border-2 border-slate p-4 animate-fade-in">
+      <p className="mb-1 text-base font-bold text-charcoal">{label}?</p>
+      <p className="mb-4 text-sm text-charcoal">{explanation}</p>
+      <ErrorBanner message={error} />
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="secondary" onClick={() => setConfirming(false)} disabled={busy}>
+          Keep it
+        </Button>
+        <Button onClick={remove} disabled={busy}>
+          {busy ? 'Removing…' : 'Remove'}
+        </Button>
+      </div>
     </div>
   )
 }

@@ -21,6 +21,7 @@
 - [x] Post-M1: remove a logged set (× on the row, then confirm). New `DELETE /sets/{id}` renumbers the remaining sets; Max approved Claude writing it mid-workout, with a walkthrough afterwards. Backend tested on temporary SQLite (7/7).
 - [x] Post-M1: automatic updates. The app checks on launch and on return to the foreground, then reloads when idle. Tested headless: 59/59 checks, plus a version A to version B auto-reload.
 - [x] Post-M1: progress page per lift (frontend done; headless 70/70). `GET /exercises/{id}/history` is **scaffolded**: until Max writes TODOs 1–3 it returns no points, and the page shows its empty state.
+- [x] Post-M1 (PR open, **not merged until Max confirms a DB backup**): edit and remove workouts and exercises. Removing archives anything with history and deletes anything unused; re-creating by name restores it. Alembic is set up, with migration 0002 adding `archived`. Backend tests 12/12 (plus Max's 4 history TODOs); headless browser 90/90. The migration is tested on SQLite only, since no local Postgres was available.
 - [x] M1 fix from testing: the error screens retry automatically every 5 s, because `navigator.onLine` can stay true with no real connection.
 
 ## Next
@@ -30,6 +31,8 @@
 4. M2: start with a plan. Alembic setup comes first, after Max backs up the database.
 
 ## Max's open to-dos
+- [ ] **Back up the Railway Postgres database** (Railway → Postgres → Backups → Create backup), then tell Claude so it can merge the edit/remove PR. That PR adds the first migration.
+- [ ] After it deploys, check the Railway deploy log for `migrate: existing pre-Alembic database found; stamping 0001_baseline` and `schema is up to date`. If a custom Start Command is set in Railway, it must also run `python migrate.py` first.
 - [ ] **Write TODOs 1–3 in `get_exercise_history`** (`backend/routes.py`). Check them with `venv\Scripts\pip install -r backend\requirements-dev.txt` and then `venv\Scripts\python -m pytest backend\tests -q`. They should go from 4 failing to 6 passing.
 equirements-dev.txt` and then `venv\Scripts\python -m pytest backend	ests -q`. They should go from 4 failing to 6 passing.
 - [ ] Connect the Claude in Chrome extension (it wasn't connected), so the agent can check the app in Chrome.

@@ -1,5 +1,5 @@
 import os
-from sqlalchemy import create_engine, Column, Integer, Float, String, Boolean, DateTime, ForeignKey, event
+from sqlalchemy import create_engine, Column, Integer, Float, String, Boolean, DateTime, ForeignKey, event, false
 from sqlalchemy.orm import declarative_base, sessionmaker
 from datetime import datetime
 
@@ -27,6 +27,8 @@ class Exercise(Base):
     name = Column(String, unique=True, nullable=False)
     category = Column(String)
     increment = Column(Float, default=5.0)  # Default increment value
+    # Archived = hidden from lists, but its logged sets and progress graph are kept.
+    archived = Column(Boolean, nullable=False, default=False, server_default=false())
 
 class Session(Base):
     __tablename__ = "sessions"
@@ -48,6 +50,7 @@ class Template(Base):
     __tablename__ = "templates"
     id = Column(Integer, primary_key=True)
     name = Column(String, unique=True, nullable=False)
+    archived = Column(Boolean, nullable=False, default=False, server_default=false())
 
 class TemplateExercise(Base):
     __tablename__ = "template_exercises"
