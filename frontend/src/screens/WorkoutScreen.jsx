@@ -21,6 +21,8 @@ export default function WorkoutScreen({
   onLogSet,
   onSelectExercise,
   onFinishWorkout,
+  onEndWorkout,
+  totalSets,
   allDone,
 }) {
   const recWeight = recommendedWeight(exercise.recommendation)
@@ -92,11 +94,43 @@ export default function WorkoutScreen({
       </section>
 
       {allDone && (
-        <Button className="animate-fade-in" onClick={onFinishWorkout}>
+        <Button className="mb-3 animate-fade-in" onClick={onFinishWorkout}>
           <CheckIcon className="size-5" /> Finish workout
         </Button>
       )}
+
+      {!allDone && <EndEarly totalSets={totalSets} onEnd={onEndWorkout} />}
     </Screen>
+  )
+}
+
+/** Ends the workout before every lift is done. Takes a second tap to confirm, so a stray tap can't end it. */
+function EndEarly({ totalSets, onEnd }) {
+  const [confirming, setConfirming] = useState(false)
+
+  if (!confirming) {
+    return (
+      <Button variant="secondary" className="mt-2" onClick={() => setConfirming(true)}>
+        End workout
+      </Button>
+    )
+  }
+
+  return (
+    <div role="alertdialog" aria-labelledby="end-title" className="mt-2 rounded-2xl border-2 border-slate p-4 animate-fade-in">
+      <p id="end-title" className="mb-1 text-base font-bold text-charcoal">End this workout now?</p>
+      <p className="mb-4 text-sm text-charcoal">
+        {totalSets > 0
+          ? `Your ${totalSets} logged ${totalSets === 1 ? 'set is' : 'sets are'} already saved.`
+          : 'No sets logged yet, so nothing will be recorded.'}
+      </p>
+      <div className="grid grid-cols-2 gap-2">
+        <Button variant="secondary" onClick={() => setConfirming(false)}>
+          Keep going
+        </Button>
+        <Button onClick={onEnd}>End workout</Button>
+      </div>
+    </div>
   )
 }
 

@@ -213,6 +213,8 @@ function App() {
         onLogSet={(w, r) => logSet(exercise.exercise_id, w, r)}
         onSelectExercise={setCurrentExerciseId}
         onFinishWorkout={finishWorkout}
+        onEndWorkout={todaysSets.length > 0 ? finishWorkout : reset}
+        totalSets={todaysSets.length}
         allDone={workout.exercises.every((e) => completedIds.includes(e.exercise_id))}
       />
     )
