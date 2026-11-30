@@ -30,7 +30,8 @@
 4. M2: start with a plan. Alembic setup comes first, after Max backs up the database.
 
 ## Max's open to-dos
-- [ ] **Write TODOs 1–3 in `get_exercise_history`** (`backend/routes.py`). Check them with `venv\Scripts\pip install -r backendequirements-dev.txt` and then `venv\Scripts\python -m pytest backend	ests -q`. They should go from 4 failing to 6 passing.
+- [ ] **Write TODOs 1–3 in `get_exercise_history`** (`backend/routes.py`). Check them with `venv\Scripts\pip install -r backend\requirements-dev.txt` and then `venv\Scripts\python -m pytest backend\tests -q`. They should go from 4 failing to 6 passing.
+equirements-dev.txt` and then `venv\Scripts\python -m pytest backend	ests -q`. They should go from 4 failing to 6 passing.
 - [ ] Connect the Claude in Chrome extension (it wasn't connected), so the agent can check the app in Chrome.
 - [ ] Decide on rule 8: install the "security-guidance" plugin, or change the rule to the `security-review` skill?
 - [ ] Should the "How to work with me" section be added to CLAUDE.md?
