@@ -38,7 +38,8 @@ function Icon({ children, className = 'size-5' }) {
 export const CheckIcon = (p) => <Icon {...p}><path d="M5 12.5l4.5 4.5L19 7.5" /></Icon>
 export const ArrowLeftIcon = (p) => <Icon {...p}><path d="M15 5l-7 7 7 7" /></Icon>
 export const PlusIcon = (p) => <Icon {...p}><path d="M12 5v14M5 12h14" /></Icon>
-export const XIcon = (p) => <Icon {...p}><path d="M6 6l12 12M18 6L6 18" /></Icon>
+export const ChartIcon = (p) => <Icon {...p}><path d="M4 19h16M5 15l4.5-5 3.5 3 6-7" /></Icon>
+export const XIcon =(p) => <Icon {...p}><path d="M6 6l12 12M18 6L6 18" /></Icon>
 export const MinusIcon =(p) => <Icon {...p}><path d="M5 12h14" /></Icon>
 export const ChevronRightIcon = (p) => <Icon {...p}><path d="M9 5l7 7-7 7" /></Icon>
 export const DotIcon = (p) => <Icon {...p}><circle cx="12" cy="12" r="4" fill="currentColor" stroke="none" /></Icon>

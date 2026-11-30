@@ -1,4 +1,5 @@
-from fastapi import APIRouter, HTTPException
+from datetime import datetime
+from fastapi import APIRouter, HTTPException, Query
 from sqlalchemy.orm import Session
 from database import SessionLocal, Exercise, Set, Session as WorkoutSession, Template, TemplateExercise
 from pydantic import BaseModel
@@ -252,5 +253,57 @@ def get_exercises():
             {"id": ex.id, "name": ex.name, "category": ex.category, "increment": ex.increment}
             for ex in exercises
         ]
+    finally:
+        db.close()
+
+
+def _start_of_month_n_months_ago(months: int) -> datetime:
+    """First day (00:00) of the month `months - 1` months before this one.
+    months=1 -> start of this month; months=12 -> this month plus the 11 before it."""
+    now = datetime.utcnow()
+    year, month = now.year, now.month - (months - 1)
+    while month <= 0:
+        month += 12
+        year -= 1
+    return datetime(year, month, 1)
+
+
+@router.get("/exercises/{exercise_id}/history")
+def get_exercise_history(exercise_id: int, months: int = Query(12, ge=1, le=60)):
+    """Month-by-month best set for one lift, for the progress graph on the lift detail page.
+
+    Response (points sorted oldest -> newest, one per month that has sets):
+        {"exercise_id": 1, "name": "Bench Press", "months": 12,
+         "points": [{"month": "2026-08", "best_weight": 185.0, "reps": 8, "date": "2026-08-14"}, ...]}
+
+    "Best" set in a month = heaviest weight; tie -> more reps; still tied -> the later date.
+    Tests: backend/tests/test_history.py (see the README section there for how to run them).
+    """
+    db = SessionLocal()
+    try:
+        exercise = db.query(Exercise).filter(Exercise.id == exercise_id).first()
+        if not exercise:
+            raise HTTPException(status_code=404, detail="Exercise not found")
+
+        since = _start_of_month_n_months_ago(months)
+
+        # TODO(Max) 1: fetch every set for this exercise together with its session's date,
+        #   keeping only sessions on or after `since`.
+        #   Hint: a set doesn't store a date; its session does. Query both columns and join:
+        #   db.query(Set, WorkoutSession.date).join(WorkoutSession, Set.session_id == WorkoutSession.id)...
+        rows = []
+
+        # TODO(Max) 2: keep the best set per month. Key: session_date.strftime("%Y-%m").
+        #   C++ picture: std::map<std::string, Best> best; for each row:
+        #   if (!best.count(key) || isBetter(row, best[key])) best[key] = row;
+        #   Tip: comparing tuples like (weight, reps, date) does the tie-breaking for you.
+        best_by_month = {}
+
+        # TODO(Max) 3: turn best_by_month into a list sorted oldest -> newest, each item shaped
+        #   {"month": "2026-08", "best_weight": 185.0, "reps": 8, "date": "2026-08-14"}
+        #   (date as an ISO string: session_date.date().isoformat())
+        points = []
+
+        return {"exercise_id": exercise.id, "name": exercise.name, "months": months, "points": points}
     finally:
         db.close()

@@ -141,6 +141,7 @@ Every caller is in `frontend/src/App.jsx`. No other client exists.
 | `GET /templates/{id}/workout?session_id=` | `get_template_workout` | `startWorkout()` | calls `get_recommendation()` once per exercise |
 | `POST /sets` | `log_set` | `logSet()` | computes `is_pr` and `set_number` on the server |
 | `DELETE /sets/{id}` | `delete_set` | `removeSet()` (Today's sets: × button, then confirm) | added after M1. Deletes one set, then renumbers that session+exercise's remaining sets 1..n so `get_recommendation` stays correct. 404 if missing. Never touches other sessions. |
+| `GET /exercises/{id}/history?months=12` | `get_exercise_history` | `LiftDetailScreen` (progress page) | added after M1, scaffolded for Max: TODOs 1–3 are the core logic (join sets to session dates, keep the best set per month, sort). Best = heaviest, then most reps, then latest date. Response `{exercise_id, name, months, points:[{month, best_weight, reps, date}]}`. Tests: `backend/tests/test_history.py`. Returns `points: []` until the TODOs are written. |
 | `GET /recommend/{exercise_id}?session_id=` | `get_recommendation` | `logSet()` after each set; also called internally by `get_template_workout` | response shape varies, see below |
 
 The `GET /recommend` response comes in two shapes:
@@ -242,6 +243,8 @@ iOS does not build a launch screen from the manifest. Before the static splash p
 **PWA:** `vite-plugin-pwa` with `registerType: 'autoUpdate'`, Workbox `generateSW`, and `globPatterns` limited to the built shell (`**/*.{js,css,html,svg,png,woff2}`). There are **no `runtimeCaching` entries**, so API requests to the Railway origin always go to the network and are never cached or queued. `navigateFallback: '/index.html'`, with the API origin denylisted.
 
 **Updates (added after M1):** `src/lib/registerUpdates.js` registers the service worker with `workbox-window` (`injectRegister: false`). The worker uses `skipWaiting` + `clientsClaim`. The app checks for a new version on launch and whenever it returns to the foreground (`visibilitychange`/`focus`), because iOS home-screen apps resume rather than reload. When a new worker takes control, the app reloads **once no API request is in flight** (`whenIdle()` in `lib/api.js`), so an update can't cut off a save. The workout in progress survives the reload via localStorage.
+
+**Progress page (added after M1):** `screens/LiftDetailScreen.jsx` + `components/ProgressChart.jsx`. It opens from **Progress** on the workout screen or by tapping a lift in Manage exercises. It shows the latest best (weight × reps) and the change from the lowest month. Below that is a hand-drawn SVG line: a single slate series, a mist grid, and direct labels on the **lowest and latest** points only, with a tap-to-inspect caption. The month table lists every value, so the line is never the only way to read them.
 
 **Offline behaviour:** the app watches `navigator.onLine` and `online`/`offline` events, and treats a failed fetch as a hint. While offline it shows `Offline.jsx` in place of the active screen and doesn't allow logging. The localStorage session restore stays as it is, so an in-progress workout returns once the connection does.
 
