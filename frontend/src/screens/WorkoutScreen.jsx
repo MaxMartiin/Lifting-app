@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Screen, Eyebrow, SectionLabel, Button, Card, ErrorBanner } from '../components/ui.jsx'
 import { Skeleton, SkeletonGroup } from '../components/Skeleton.jsx'
-import { CheckIcon, ChevronRightIcon, DotIcon, MinusIcon, PlusIcon, XIcon } from '../components/icons.jsx'
+import { ChartIcon, CheckIcon, ChevronRightIcon, DotIcon, MinusIcon, PlusIcon, XIcon } from '../components/icons.jsx'
 
 const REP_MIN = 5
 const REP_MAX = 8
@@ -20,6 +20,7 @@ export default function WorkoutScreen({
   completedIds,
   onLogSet,
   onRemoveSet,
+  onOpenProgress,
   onSelectExercise,
   onFinishWorkout,
   onEndWorkout,
@@ -31,7 +32,17 @@ export default function WorkoutScreen({
   return (
     <Screen>
       <Eyebrow>{templateName}</Eyebrow>
-      <h1 className="mb-5 text-[2rem] leading-tight font-bold tracking-tight text-charcoal">{exercise.name}</h1>
+      <div className="mb-5 flex items-start justify-between gap-3">
+        <h1 className="text-[2rem] leading-tight font-bold tracking-tight text-charcoal">{exercise.name}</h1>
+        <button
+          type="button"
+          onClick={onOpenProgress}
+          aria-label={`${exercise.name} progress`}
+          className="mt-0.5 inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl border-2 border-mist px-3 text-sm font-bold text-charcoal transition active:scale-95"
+        >
+          <ChartIcon className="size-4" /> Progress
+        </button>
+      </div>
 
       {/* Keyed so the weight resets whenever the exercise or its recommendation changes. */}
       <LogPanel

@@ -1,14 +1,15 @@
 import { Screen, BackButton, Title, SectionLabel, Card, Button, ErrorBanner } from '../components/ui.jsx'
 import { RowListSkeleton } from '../components/Skeleton.jsx'
-import { PlusIcon } from '../components/icons.jsx'
+import { ChevronRightIcon, PlusIcon } from '../components/icons.jsx'
 
-export default function ManageExercisesScreen({ exercises, onNew, onBack, notice, onDismissNotice }) {
+export default function ManageExercisesScreen({ exercises, onNew, onOpen, onBack, notice, onDismissNotice }) {
   const categories = exercises ? [...new Set(exercises.map((e) => e.category))] : []
 
   return (
     <Screen>
       <BackButton onClick={onBack} />
       <Title>Exercises</Title>
+      {exercises?.length > 0 && <p className="-mt-3 mb-5 text-sm text-charcoal">Tap a lift to see its progress.</p>}
 
       <ErrorBanner message={notice} onDismiss={onDismissNotice} />
 
@@ -28,10 +29,17 @@ export default function ManageExercisesScreen({ exercises, onNew, onBack, notice
               {exercises
                 .filter((e) => e.category === cat)
                 .map((ex) => (
-                  <div key={ex.id} className="flex min-h-14 items-center justify-between px-4">
-                    <span className="font-semibold text-charcoal">{ex.name}</span>
+                  <button
+                    type="button"
+                    key={ex.id}
+                    onClick={() => onOpen(ex)}
+                    aria-label={`${ex.name}, +${ex.increment} lbs increment. View progress`}
+                    className="flex min-h-14 w-full items-center gap-3 px-4 text-left transition active:bg-mist/40"
+                  >
+                    <span className="flex-1 font-semibold text-charcoal">{ex.name}</span>
                     <span className="text-sm tabular-nums text-charcoal">+{ex.increment} lbs</span>
-                  </div>
+                    <ChevronRightIcon className="size-5 shrink-0 text-charcoal" />
+                  </button>
                 ))}
             </Card>
           </section>

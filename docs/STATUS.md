@@ -20,6 +20,7 @@
 - [x] Post-M1: "End workout" button on the workout screen (confirm with a second tap). With sets logged it goes to Workout done; with none, back to the list. Logged sets are already saved server-side. Tested headless, 51/51.
 - [x] Post-M1: remove a logged set (× on the row, then confirm). New `DELETE /sets/{id}` renumbers the remaining sets; Max approved Claude writing it mid-workout, with a walkthrough afterwards. Backend tested on temporary SQLite (7/7).
 - [x] Post-M1: automatic updates. The app checks on launch and on return to the foreground, then reloads when idle. Tested headless: 59/59 checks, plus a version A to version B auto-reload.
+- [x] Post-M1: progress page per lift (frontend done; headless 70/70). `GET /exercises/{id}/history` is **scaffolded**: until Max writes TODOs 1–3 it returns no points, and the page shows its empty state.
 - [x] M1 fix from testing: the error screens retry automatically every 5 s, because `navigator.onLine` can stay true with no real connection.
 
 ## Next
@@ -29,6 +30,8 @@
 4. M2: start with a plan. Alembic setup comes first, after Max backs up the database.
 
 ## Max's open to-dos
+- [ ] **Write TODOs 1–3 in `get_exercise_history`** (`backend/routes.py`). Check them with `venv\Scripts\pip install -r backend\requirements-dev.txt` and then `venv\Scripts\python -m pytest backend\tests -q`. They should go from 4 failing to 6 passing.
+equirements-dev.txt` and then `venv\Scripts\python -m pytest backend	ests -q`. They should go from 4 failing to 6 passing.
 - [ ] Connect the Claude in Chrome extension (it wasn't connected), so the agent can check the app in Chrome.
 - [ ] Decide on rule 8: install the "security-guidance" plugin, or change the rule to the `security-review` skill?
 - [ ] Should the "How to work with me" section be added to CLAUDE.md?

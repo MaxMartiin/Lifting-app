@@ -8,6 +8,7 @@ import DoneScreen from './screens/DoneScreen.jsx'
 import ManageExercisesScreen from './screens/ManageExercisesScreen.jsx'
 import NewExerciseScreen from './screens/NewExerciseScreen.jsx'
 import NewTemplateScreen from './screens/NewTemplateScreen.jsx'
+import LiftDetailScreen from './screens/LiftDetailScreen.jsx'
 
 const STORAGE_KEY = 'lifting_session'
 const SLOW_MS = 3000 // after this long, the splash says "Waking up the server…"
@@ -38,6 +39,7 @@ function App() {
   const [todaysSets, setTodaysSets] = useState(saved?.todaysSets ?? [])
   const [boot, setBoot] = useState({ status: 'loading', slow: false, error: null })
   const [notice, setNotice] = useState(null)
+  const [lift, setLift] = useState(null) // { id, name, from } for the progress page
 
   // ---- First load: templates + exercises, behind the splash -------------------------------
   const [bootAttempt, setBootAttempt] = useState(0)
@@ -200,6 +202,12 @@ function App() {
     setScreen(next)
   }
 
+  /** Opens a lift's progress page; Back returns to the screen it was opened from. */
+  function openLift(id, name, from) {
+    setLift({ id, name, from })
+    go('lift')
+  }
+
   // ---- Render -----------------------------------------------------------------------------
   if (!online) return <OfflineScreen onRetry={() => navigator.onLine && retryBootstrap()} />
   if (boot.status === 'loading') return <Splash slow={boot.slow} />
@@ -210,6 +218,18 @@ function App() {
       <ServerErrorScreen
         message={boot.error?.kind === 'http' ? boot.error.message : null}
         onRetry={retryBootstrap}
+      />
+    )
+  }
+
+  if (screen === 'lift' && lift) {
+    return (
+      <LiftDetailScreen
+        key={lift.id}
+        exerciseId={lift.id}
+        name={lift.name}
+        backLabel={lift.from === 'workout' ? 'Back to workout' : 'Back'}
+        onBack={() => go(lift.from)}
       />
     )
   }
@@ -228,6 +248,7 @@ function App() {
         completedIds={completedIds}
         onLogSet={(w, r) => logSet(exercise.exercise_id, w, r)}
         onRemoveSet={removeSet}
+        onOpenProgress={() => openLift(exercise.exercise_id, exercise.name, 'workout')}
         onSelectExercise={setCurrentExerciseId}
         onFinishWorkout={finishWorkout}
         onEndWorkout={todaysSets.length > 0 ? finishWorkout : reset}
@@ -248,6 +269,7 @@ function App() {
       <ManageExercisesScreen
         exercises={exercises}
         onNew={() => go('newExercise')}
+        onOpen={(ex) => openLift(ex.id, ex.name, 'manageExercises')}
         onBack={() => go('templates')}
         notice={notice}
         onDismissNotice={() => setNotice(null)}
