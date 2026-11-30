@@ -8,6 +8,7 @@
 ## Done
 - [x] Step 0: read the codebase. Findings: Vite 8, Tailwind v4, backend on Railway, Postgres, **no Alembic**. Every endpoint caller is in `frontend/src/App.jsx`.
 - [x] Step 0: wrote `docs/ARCHITECTURE.md`, `CLAUDE.md`, `GEMINI.md`, and this file. Opened branch `docs/architecture` and its PR.
+- [x] Step 0: finished rule 7 and added rules 8–11 to CLAUDE.md and ARCHITECTURE.md.
 
 ## Next
 1. Max approves (or edits) the M1 plan posted in the PR / chat.
@@ -19,7 +20,6 @@
    5. Lighthouse check, then the iPhone install test (Max)
 
 ## Max's open to-dos
-- [ ] **Finish rule 7** in CLAUDE.md / ARCHITECTURE.md. It was cut off at "Hand Max only".
 - [ ] Review and merge the docs PR.
 - [ ] OK the M1 plan.
 - [ ] Before M2: **back up the Railway Postgres database** (Alembic gets set up at the start of M2).

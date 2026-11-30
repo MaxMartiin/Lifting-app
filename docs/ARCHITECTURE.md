@@ -353,5 +353,8 @@ Alembic is not set up. The plan, which happens at the start of M2 and only after
 4. Don't break existing endpoints. Check every caller before changing one.
 5. Commands are Windows PowerShell, run natively, never WSL. Write and edit files with the Edit/Write tools, not PowerShell Set-Content (PowerShell 5.1 adds a byte-order mark and mangles characters like → and …).
 6. Never print or commit secrets. Public values (Vercel URLs, VAPID public keys and similar) are fine.
-7. Do everything you can yourself: git, gh, npm, builds, lint, and checking the running app in Chrome. Hand Max only
-<!-- Rule 7 was cut off in the message that defined these rules. Max: supply the rest and replace this comment. -->
+7. Do everything you can yourself: git, gh, npm, builds, lint, and checking the running app in Chrome. Hand Max only the steps that need his logins or his phone.
+8. Before merging any PR, run the code-review and security-guidance plugins and fix what they find.
+9. Use the palette tokens only. Never use raw hex in components.
+10. A milestone isn't done until it works on Max's phone with the app installed, not just in a desktop browser.
+11. Keep docs/STATUS.md current after every step.
