@@ -1,6 +1,6 @@
 # Lifting: Architecture
 
-Last updated: 2026-11-29 (Step 0, docs only; no code has changed yet).
+Last updated: 2026-11-29 (M1 built; §1 still describes the pre-M1 frontend, and §2.1 describes the result of M1).
 
 This document covers the system as it is today and the changes planned in Milestones 1–3. If a change contradicts this document, update the document in the same PR.
 
@@ -211,19 +211,32 @@ State is never shown by colour alone: "current" and "done" each get an icon or l
 
 **New frontend pieces**
 
+As built:
+
 ```
 src/
-  index.css                 @theme tokens, base styles, reduced-motion handling
-  lib/api.js                fetch wrapper: base URL, res.ok check, slow-request timer, offline detection
-  components/Skeleton.jsx   mist blocks with a subtle pulse
-  components/Splash.jsx     branded first-load screen ("Waking up the server…" after ~3 s)
-  components/Offline.jsx    "You're offline" screen
-  screens/*.jsx             existing screens split out of App.jsx, restyled
+  index.css                   @theme tokens (the only hex in the app), keyframes, base styles, reduced motion
+  App.jsx                     state, bootstrap (splash), actions, screen switch
+  lib/api.js                  fetch wrapper: VITE_API_URL, res.ok check, ApiError {kind: offline|network|http}
+  lib/useOnline.js            navigator.onLine via useSyncExternalStore
+  brand/mark.js               barbell mark geometry (shared by React, index.html splash, icon script)
+  components/ui.jsx           Screen, Button, Choice, Card, TextInput, ErrorBanner…
+  components/Skeleton.jsx     mist pulse blocks + list skeletons
+  components/StatusScreens.jsx Splash, OfflineScreen, ServerErrorScreen
+  components/icons.jsx        Mark + small stroke icons
+  screens/*.jsx               the six screens split out of App.jsx
 public/
-  icon.svg                  original barbell or plate mark
-  pwa-192.png, pwa-512.png, pwa-512-maskable.png, apple-touch-icon.png
-scripts/generate-icons.mjs  renders the PNGs from icon.svg (sharp)
+  icon.svg, favicon.svg, pwa-192x192.png, pwa-512x512.png, pwa-maskable-512x512.png, apple-touch-icon.png
+scripts/
+  palette.mjs                 reads hex values from src/index.css for build-time files
+  generate-icons.mjs          `npm run icons`: writes everything in public/ above (sharp)
 ```
+
+`vite.config.js` reads the palette (manifest colours) and injects `%PALETTE_IVORY%` and the `%SPLASH_MARK%` SVG into `index.html`. As a result, `index.html` contains a static splash that is visible before JavaScript loads, and React replaces it with the identical `<Splash/>`.
+
+Lighthouse dropped its PWA category in v12 (2024). "Passes the PWA check" therefore means Chrome DevTools > Application > Manifest shows no installability errors, the service worker is active, and Chrome offers to install the app.
+
+iOS does not build a launch screen from the manifest. Before the static splash paints, there is a brief blank screen; removing it would require per-device `apple-touch-startup-image` files, which are not planned.
 
 **PWA:** `vite-plugin-pwa` with `registerType: 'autoUpdate'`, Workbox `generateSW`, and `globPatterns` limited to the built shell (`**/*.{js,css,html,svg,png,woff2}`). There are **no `runtimeCaching` entries**, so API requests to the Railway origin always go to the network and are never cached or queued. `navigateFallback: '/index.html'`, with the API origin denylisted.
 

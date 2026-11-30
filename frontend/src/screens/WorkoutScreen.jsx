@@ -1,0 +1,246 @@
+import { useState } from 'react'
+import { Screen, Eyebrow, SectionLabel, Button, Card, ErrorBanner } from '../components/ui.jsx'
+import { Skeleton, SkeletonGroup } from '../components/Skeleton.jsx'
+import { CheckIcon, ChevronRightIcon, DotIcon, MinusIcon, PlusIcon } from '../components/icons.jsx'
+
+const REP_MIN = 5
+const REP_MAX = 8
+const WEIGHT_STEP = 5
+const DEFAULT_WEIGHT = 45
+
+function recommendedWeight(rec) {
+  return rec?.recommended_weight ?? rec?.weight ?? null
+}
+
+export default function WorkoutScreen({
+  templateName,
+  exercise,
+  allExercises,
+  setsToday,
+  completedIds,
+  onLogSet,
+  onSelectExercise,
+  onFinishWorkout,
+  allDone,
+}) {
+  const recWeight = recommendedWeight(exercise.recommendation)
+
+  return (
+    <Screen>
+      <Eyebrow>{templateName}</Eyebrow>
+      <h1 className="mb-5 text-[2rem] leading-tight font-bold tracking-tight text-charcoal">{exercise.name}</h1>
+
+      {/* Keyed so the weight resets whenever the exercise or its recommendation changes. */}
+      <LogPanel
+        key={`${exercise.exercise_id}:${recWeight}`}
+        note={exercise.recommendation?.note}
+        initialWeight={recWeight ?? DEFAULT_WEIGHT}
+        onLogSet={onLogSet}
+      />
+
+      {setsToday.length > 0 && (
+        <section aria-labelledby="todays-sets" className="mb-6 animate-fade-in">
+          <SectionLabel id="todays-sets">Today's sets</SectionLabel>
+          <Card className="divide-y-2 divide-mist">
+            {setsToday.map((s, i) => (
+              <div key={i} className="flex items-center justify-between px-4 py-3.5 text-base">
+                <span className="text-charcoal">Set {i + 1}</span>
+                <span className="font-bold tabular-nums text-charcoal">
+                  {s.weight} lbs × {s.reps}
+                </span>
+              </div>
+            ))}
+          </Card>
+        </section>
+      )}
+
+      <section aria-labelledby="exercise-list" className="mb-6">
+        <SectionLabel id="exercise-list">Exercises</SectionLabel>
+        <ul className="flex flex-col gap-2">
+          {allExercises.map((ex) => {
+            const isActive = ex.exercise_id === exercise.exercise_id
+            const isDone = completedIds.includes(ex.exercise_id)
+            return (
+              <li key={ex.exercise_id}>
+                <button
+                  type="button"
+                  onClick={() => onSelectExercise(ex.exercise_id)}
+                  aria-current={isActive ? 'step' : undefined}
+                  className={`flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl border-2 bg-ivory px-4 text-left transition duration-150 active:scale-[0.98] ${
+                    isActive ? 'border-slate' : 'border-mist'
+                  }`}
+                >
+                  <span className={`text-base text-charcoal ${isActive ? 'font-bold' : 'font-semibold'}`}>{ex.name}</span>
+                  <span className="flex shrink-0 items-center gap-1.5 text-sm font-bold text-charcoal">
+                    {isActive && (
+                      <>
+                        <DotIcon className="size-4 text-slate" /> Now
+                      </>
+                    )}
+                    {isDone && !isActive && (
+                      <>
+                        <CheckIcon className="size-4" /> Done
+                      </>
+                    )}
+                    {!isActive && !isDone && <ChevronRightIcon className="size-5" />}
+                  </span>
+                </button>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+
+      {allDone && (
+        <Button className="animate-fade-in" onClick={onFinishWorkout}>
+          <CheckIcon className="size-5" /> Finish workout
+        </Button>
+      )}
+    </Screen>
+  )
+}
+
+function LogPanel({ note, initialWeight, onLogSet }) {
+  const [weight, setWeight] = useState(initialWeight)
+  const [selectedReps, setSelectedReps] = useState(null)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState(null)
+  const [warning, setWarning] = useState(null)
+
+  function adjustWeight(delta) {
+    setWeight((w) => Math.max(0, Math.round((w + delta) * 10) / 10))
+  }
+
+  async function handleLog() {
+    if (selectedReps === null || saving) return
+    setSaving(true)
+    setError(null)
+    setWarning(null)
+    try {
+      const warn = await onLogSet(weight, selectedReps)
+      setSelectedReps(null)
+      if (warn) setWarning(warn)
+    } catch (err) {
+      setError(`Set not saved. ${err.message}`)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const rows = [
+    [1, 2, 3, 4],
+    [5, 6, 7, 8],
+    [9, 10, 11, 12],
+  ]
+
+  return (
+    <>
+      <Card className="mb-5 p-4">
+        {note && <p className="mb-3 text-center text-sm font-semibold text-charcoal">{note}</p>}
+        <div className="flex items-center justify-between gap-3">
+          <StepButton label={`Decrease weight by ${WEIGHT_STEP}`} onClick={() => adjustWeight(-WEIGHT_STEP)}>
+            <MinusIcon className="size-7" />
+          </StepButton>
+          <div className="text-center" aria-live="polite">
+            <div className="text-6xl font-bold tabular-nums tracking-tight text-charcoal">{weight}</div>
+            <div className="mt-1 text-sm font-semibold text-charcoal">lbs</div>
+          </div>
+          <StepButton label={`Increase weight by ${WEIGHT_STEP}`} onClick={() => adjustWeight(WEIGHT_STEP)}>
+            <PlusIcon className="size-7" />
+          </StepButton>
+        </div>
+      </Card>
+
+      <section aria-labelledby="reps-label" className="mb-5">
+        <SectionLabel id="reps-label">Reps</SectionLabel>
+        <div className="flex flex-col gap-2">
+          {rows.map((row) => {
+            const isTarget = row[0] === REP_MIN
+            const buttons = (
+              <div className="grid grid-cols-4 gap-2">
+                {row.map((n) => (
+                  <RepButton key={n} n={n} selected={selectedReps === n} onClick={() => setSelectedReps(n)} />
+                ))}
+              </div>
+            )
+            return isTarget ? (
+              <div key="target" className="rounded-2xl border-2 border-dashed border-slate p-1.5">
+                <p className="px-1.5 pb-1.5 text-xs font-bold uppercase tracking-[0.14em] text-charcoal">
+                  Target range · {REP_MIN}–{REP_MAX}
+                </p>
+                {buttons}
+              </div>
+            ) : (
+              <div key={row[0]} className="px-2">{buttons}</div>
+            )
+          })}
+        </div>
+      </section>
+
+      <ErrorBanner message={error} onRetry={handleLog} />
+      <ErrorBanner message={warning} onDismiss={() => setWarning(null)} />
+
+      <Button className="mb-6" onClick={handleLog} disabled={selectedReps === null || saving}>
+        {saving ? 'Saving…' : selectedReps ? `Log ${weight} lbs × ${selectedReps}` : 'Select reps to log'}
+      </Button>
+    </>
+  )
+}
+
+function StepButton({ label, onClick, children }) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      onClick={onClick}
+      className="flex size-16 shrink-0 items-center justify-center rounded-2xl border-2 border-mist bg-ivory text-charcoal transition duration-150 active:scale-90"
+    >
+      {children}
+    </button>
+  )
+}
+
+function RepButton({ n, selected, onClick }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      aria-label={`${n} reps`}
+      onClick={onClick}
+      className={`h-14 rounded-xl border-2 text-xl font-bold tabular-nums transition duration-150 active:scale-90 ${
+        selected ? 'border-slate bg-slate text-ivory' : 'border-mist bg-ivory text-charcoal'
+      }`}
+    >
+      {n}
+    </button>
+  )
+}
+
+export function WorkoutSkeleton() {
+  return (
+    <Screen>
+      <SkeletonGroup label="Starting workout…">
+        <Skeleton className="mb-3 h-3 w-24" />
+        <Skeleton className="mb-6 h-8 w-3/5" />
+        <div className="mb-5 flex items-center justify-between gap-3 rounded-2xl border-2 border-mist p-4">
+          <Skeleton className="size-16 rounded-2xl" />
+          <Skeleton className="h-14 w-24" />
+          <Skeleton className="size-16 rounded-2xl" />
+        </div>
+        <Skeleton className="mb-3 h-3 w-12" />
+        <div className="mb-5 grid grid-cols-4 gap-2">
+          {Array.from({ length: 12 }, (_, i) => (
+            <Skeleton key={i} className="h-14" />
+          ))}
+        </div>
+        <Skeleton className="mb-6 h-14 rounded-2xl" />
+        <Skeleton className="mb-3 h-3 w-20" />
+        <div className="flex flex-col gap-2">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="h-14 rounded-2xl" />
+          ))}
+        </div>
+      </SkeletonGroup>
+    </Screen>
+  )
+}
