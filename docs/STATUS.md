@@ -23,6 +23,7 @@
 - [x] Post-M1: automatic updates. The app checks on launch and on return to the foreground, then reloads when idle. Tested headless: 59/59 checks, plus a version A to version B auto-reload.
 - [x] Post-M1: progress page per lift (frontend done; headless 70/70). `GET /exercises/{id}/history` is **scaffolded**: until Max writes TODOs 1–3 it returns no points, and the page shows its empty state.
 - [x] Post-M1 (PR #8, merged and live 2026-11-30; Max chose to skip the backup): edit and remove workouts and exercises. Removing archives anything with history and deletes anything unused; re-creating by name restores it. Alembic is set up, with migration 0002 adding `archived`. Backend tests 12/12 (plus Max's 4 history TODOs); headless browser 90/90. The migration is tested on SQLite only, since no local Postgres was available.
+- [x] Post-M1: `get_exercise_history` logic written by Claude at Max's request (walkthrough given in chat). Backend tests 16/16; progress graphs show real data.
 - [x] M1 fix from testing: the error screens retry automatically every 5 s, because `navigator.onLine` can stay true with no real connection.
 
 ## Next
@@ -33,7 +34,6 @@
 
 ## Max's open to-dos
 - [ ] (Optional) Check the Railway deploy log for `migrate: existing pre-Alembic database found; stamping 0001_baseline` and `schema is up to date`. If a custom Start Command is set in Railway, it must also run `python migrate.py` first.
-- [ ] **Write TODOs 1–3 in `get_exercise_history`** (`backend/routes.py`). Check them with `venv\Scripts\pip install -r backend\requirements-dev.txt` and then `venv\Scripts\python -m pytest backend\tests -q`. They should go from 4 failing to 6 passing.
 equirements-dev.txt` and then `venv\Scripts\python -m pytest backend	ests -q`. They should go from 4 failing to 6 passing.
 - [ ] Connect the Claude in Chrome extension (it wasn't connected), so the agent can check the app in Chrome.
 - [ ] Decide on rule 8: install the "security-guidance" plugin, or change the rule to the `security-review` skill?
