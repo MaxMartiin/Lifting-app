@@ -127,6 +127,38 @@ def log_set(req: LogSetRequest):
     finally:
         db.close()
 
+@router.delete("/sets/{set_id}")
+def delete_set(set_id: int):
+    """Remove a mistakenly logged set, then renumber the rest of that exercise's sets
+    in the session (1, 2, 3, ...) so set_number stays gap-free. get_recommendation relies
+    on set_number: the highest set_number mid-session, and set_number == 1 for the next session."""
+    db = SessionLocal()
+    try:
+        target = db.query(Set).filter(Set.id == set_id).first()
+        if not target:
+            raise HTTPException(status_code=404, detail="Set not found")
+
+        session_id, exercise_id = target.session_id, target.exercise_id
+        db.delete(target)
+        db.flush()
+
+        remaining = db.query(Set)\
+            .filter(Set.session_id == session_id, Set.exercise_id == exercise_id)\
+            .order_by(Set.set_number, Set.id)\
+            .all()
+        for number, s in enumerate(remaining, start=1):
+            s.set_number = number
+
+        db.commit()
+        return {"deleted": set_id, "remaining_sets": len(remaining)}
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
+    finally:
+        db.close()
+
 @router.get("/templates/{template_id}/workout")
 def get_template_workout(template_id: int, session_id: int):
     db = SessionLocal()

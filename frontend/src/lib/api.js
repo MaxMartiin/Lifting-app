@@ -18,7 +18,27 @@ export class ApiError extends Error {
   }
 }
 
-export async function api(path, { method = 'GET', body, signal } = {}) {
+// Requests in flight. An app update waits until this is 0 before reloading,
+// so a reload can never cut off a save halfway.
+let inFlight = 0
+const idleWaiters = []
+
+/** Resolves once no API request is in flight. */
+export function whenIdle() {
+  return inFlight === 0 ? Promise.resolve() : new Promise((resolve) => idleWaiters.push(resolve))
+}
+
+export async function api(path, options) {
+  inFlight++
+  try {
+    return await request(path, options)
+  } finally {
+    inFlight--
+    if (inFlight === 0) idleWaiters.splice(0).forEach((resolve) => resolve())
+  }
+}
+
+async function request(path, { method = 'GET', body, signal } = {}) {
   let res
   try {
     res = await fetch(`${API_URL}${path}`, {

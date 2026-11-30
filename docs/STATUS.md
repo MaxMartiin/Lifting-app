@@ -18,6 +18,8 @@
 - [x] M1: browser test in headless Chrome at the iPhone viewport with a mocked API, **43/43 passing**. Covered: splash and "Waking up the server…", skeletons, palette-only computed colours, tap targets of 44px or more, no overflow, active service worker, Chrome reports the manifest as installable, a failed save shows an error and records nothing, a successful save bumps the recommendation, offline mid-workout and recovery, offline cold launch from the service worker cache, a cache holding no API responses, and server-down retry. A read-only smoke test against the real API loaded 5 workouts in 0.4 s.
 - [x] M1: app renamed "Max Lifts" (tab title, home-screen name, manifest name/short_name, splash), at Max's request. This replaces "Lifting" from the original brief.
 - [x] Post-M1: "End workout" button on the workout screen (confirm with a second tap). With sets logged it goes to Workout done; with none, back to the list. Logged sets are already saved server-side. Tested headless, 51/51.
+- [x] Post-M1: remove a logged set (× on the row, then confirm). New `DELETE /sets/{id}` renumbers the remaining sets; Max approved Claude writing it mid-workout, with a walkthrough afterwards. Backend tested on temporary SQLite (7/7).
+- [x] Post-M1: automatic updates. The app checks on launch and on return to the foreground, then reloads when idle. Tested headless: 59/59 checks, plus a version A to version B auto-reload.
 - [x] M1 fix from testing: the error screens retry automatically every 5 s, because `navigator.onLine` can stay true with no real connection.
 
 ## Next
