@@ -6,8 +6,8 @@ import TemplateListScreen from './screens/TemplateListScreen.jsx'
 import WorkoutScreen, { WorkoutSkeleton } from './screens/WorkoutScreen.jsx'
 import DoneScreen from './screens/DoneScreen.jsx'
 import ManageExercisesScreen from './screens/ManageExercisesScreen.jsx'
-import NewExerciseScreen from './screens/NewExerciseScreen.jsx'
-import NewTemplateScreen from './screens/NewTemplateScreen.jsx'
+import ExerciseFormScreen from './screens/ExerciseFormScreen.jsx'
+import TemplateFormScreen from './screens/TemplateFormScreen.jsx'
 import LiftDetailScreen from './screens/LiftDetailScreen.jsx'
 
 const STORAGE_KEY = 'lifting_session'
@@ -38,7 +38,9 @@ function App() {
   const [currentExerciseId, setCurrentExerciseId] = useState(saved?.currentExerciseId ?? null)
   const [todaysSets, setTodaysSets] = useState(saved?.todaysSets ?? [])
   const [boot, setBoot] = useState({ status: 'loading', slow: false, error: null })
-  const [notice, setNotice] = useState(null)
+  const [notice, setNotice] = useState(null) // error banner text on list screens
+  const [info, setInfo] = useState(null) // confirmation banner text on list screens
+  const [editingTemplate, setEditingTemplate] = useState(null)
   const [lift, setLift] = useState(null) // { id, name, from } for the progress page
 
   // ---- First load: templates + exercises, behind the splash -------------------------------
@@ -197,8 +199,51 @@ function App() {
     reload('/exercises', setExercises, exercises, 'exercises')
   }
 
+  // ---- Edit / remove workouts and exercises (throw on failure so the form shows the error) ----
+  async function updateTemplate(id, name, exerciseIds) {
+    await api(`/templates/${id}`, { method: 'PUT', body: { name, exercise_ids: exerciseIds } })
+    go('templates')
+    reload('/templates', setTemplates, templates, 'workouts')
+  }
+
+  async function removeTemplate(template) {
+    const r = await api(`/templates/${template.template_id}`, { method: 'DELETE' })
+    go('templates')
+    setInfo(
+      r.result === 'archived'
+        ? `Removed ${template.name}. Its logged sessions are kept.`
+        : `Removed ${template.name}.`,
+    )
+    reload('/templates', setTemplates, templates, 'workouts')
+  }
+
+  async function updateExercise(id, fields) {
+    const saved = await api(`/exercises/${id}`, { method: 'PATCH', body: fields })
+    setLift((l) => (l && l.id === id ? { ...l, name: saved.name } : l))
+    go('lift')
+    // Names also appear inside workouts, so refresh both lists.
+    reload('/exercises', setExercises, exercises, 'exercises')
+    reload('/templates', setTemplates, templates, 'workouts')
+  }
+
+  async function removeExercise(exercise) {
+    const r = await api(`/exercises/${exercise.id}`, { method: 'DELETE' })
+    go('manageExercises')
+    const from = r.removed_from_workouts
+      ? ` Taken out of ${r.removed_from_workouts} ${r.removed_from_workouts === 1 ? 'workout' : 'workouts'}.`
+      : ''
+    setInfo(
+      r.result === 'archived'
+        ? `Removed ${exercise.name}. Its logged sets and progress are kept: add it again with the same name to bring it back.${from}`
+        : `Removed ${exercise.name}.${from}`,
+    )
+    reload('/exercises', setExercises, exercises, 'exercises')
+    reload('/templates', setTemplates, templates, 'workouts')
+  }
+
   function go(next) {
     setNotice(null)
+    setInfo(null)
     setScreen(next)
   }
 
@@ -222,6 +267,8 @@ function App() {
     )
   }
 
+  const liftExercise = lift && exercises?.find((e) => e.id === lift.id)
+
   if (screen === 'lift' && lift) {
     return (
       <LiftDetailScreen
@@ -230,6 +277,32 @@ function App() {
         name={lift.name}
         backLabel={lift.from === 'workout' ? 'Back to workout' : 'Back'}
         onBack={() => go(lift.from)}
+        onEdit={liftExercise ? () => go('editExercise') : null}
+      />
+    )
+  }
+
+  if (screen === 'editExercise' && liftExercise) {
+    return (
+      <ExerciseFormScreen
+        key={liftExercise.id}
+        initial={liftExercise}
+        onSave={(name, category, increment) => updateExercise(liftExercise.id, { name, category, increment })}
+        onRemove={() => removeExercise(liftExercise)}
+        onBack={() => go('lift')}
+      />
+    )
+  }
+
+  if (screen === 'editTemplate' && editingTemplate) {
+    return (
+      <TemplateFormScreen
+        key={editingTemplate.template_id}
+        initial={editingTemplate}
+        exercises={exercises}
+        onSave={(name, ids) => updateTemplate(editingTemplate.template_id, name, ids)}
+        onRemove={() => removeTemplate(editingTemplate)}
+        onBack={() => go('templates')}
       />
     )
   }
@@ -261,7 +334,7 @@ function App() {
   if (screen === 'done') return <DoneScreen onBack={reset} />
 
   if (screen === 'newTemplate') {
-    return <NewTemplateScreen exercises={exercises} onSave={saveTemplate} onBack={() => go('templates')} />
+    return <TemplateFormScreen exercises={exercises} onSave={saveTemplate} onBack={() => go('templates')} />
   }
 
   if (screen === 'manageExercises') {
@@ -273,22 +346,30 @@ function App() {
         onBack={() => go('templates')}
         notice={notice}
         onDismissNotice={() => setNotice(null)}
+        info={info}
+        onDismissInfo={() => setInfo(null)}
       />
     )
   }
 
   if (screen === 'newExercise') {
-    return <NewExerciseScreen onSave={saveExercise} onBack={() => go('manageExercises')} />
+    return <ExerciseFormScreen onSave={saveExercise} onBack={() => go('manageExercises')} />
   }
 
   return (
     <TemplateListScreen
       templates={templates}
       onSelect={startWorkout}
+      onEdit={(t) => {
+        setEditingTemplate(t)
+        go('editTemplate')
+      }}
       onNew={() => go('newTemplate')}
       onManageExercises={() => go('manageExercises')}
       notice={notice}
       onDismissNotice={() => setNotice(null)}
+      info={info}
+      onDismissInfo={() => setInfo(null)}
     />
   )
 }

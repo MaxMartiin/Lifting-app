@@ -1,9 +1,8 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from database import Base, engine, Exercise, Set, Session as WorkoutSession, Template, TemplateExercise
 from routes import router
 
-Base.metadata.create_all(bind=engine)
+# The schema is managed by Alembic now: migrate.py runs before the app on every deploy (see Procfile).
 
 app = FastAPI(title="Lifting App")
 

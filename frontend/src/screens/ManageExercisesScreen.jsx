@@ -1,17 +1,18 @@
-import { Screen, BackButton, Title, SectionLabel, Card, Button, ErrorBanner } from '../components/ui.jsx'
+import { Screen, BackButton, Title, SectionLabel, Card, Button, ErrorBanner, InfoBanner } from '../components/ui.jsx'
 import { RowListSkeleton } from '../components/Skeleton.jsx'
 import { ChevronRightIcon, PlusIcon } from '../components/icons.jsx'
 
-export default function ManageExercisesScreen({ exercises, onNew, onOpen, onBack, notice, onDismissNotice }) {
+export default function ManageExercisesScreen({ exercises, onNew, onOpen, onBack, notice, onDismissNotice, info, onDismissInfo }) {
   const categories = exercises ? [...new Set(exercises.map((e) => e.category))] : []
 
   return (
     <Screen>
       <BackButton onClick={onBack} />
       <Title>Exercises</Title>
-      {exercises?.length > 0 && <p className="-mt-3 mb-5 text-sm text-charcoal">Tap a lift to see its progress.</p>}
+      {exercises?.length > 0 && <p className="-mt-3 mb-5 text-sm text-charcoal">Tap a lift to see its progress or edit it.</p>}
 
       <ErrorBanner message={notice} onDismiss={onDismissNotice} />
+      <InfoBanner message={info} onDismiss={onDismissInfo} />
 
       {exercises === null ? (
         <div className="mb-6">

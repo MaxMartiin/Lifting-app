@@ -56,8 +56,14 @@ def create_session(req: CreateSessionRequest):
 def create_template(req: CreateTemplateRequest):
     db = SessionLocal()
     try:
-        template = Template(name=req.name)
-        db.add(template)
+        # Re-creating a workout that was removed (archived) brings the same one back, history intact.
+        template = db.query(Template).filter(Template.name == req.name, Template.archived.is_(True)).first()
+        if template:
+            template.archived = False
+            db.query(TemplateExercise).filter(TemplateExercise.template_id == template.id).delete()
+        else:
+            template = Template(name=req.name)
+            db.add(template)
         db.flush() # writes to DB and assigns the ID, but doesn't make it PERMANENT yet
 
         for exercise_id in req.exercise_ids:
@@ -78,8 +84,15 @@ def create_template(req: CreateTemplateRequest):
 def create_exercise(req: CreateExcersizeRequest):
     db = SessionLocal()
     try:
-        exercise = Exercise(name=req.name, category=req.category, increment=req.increment)
-        db.add(exercise)
+        # Re-adding an exercise that was removed (archived) brings the same one back, history intact.
+        exercise = db.query(Exercise).filter(Exercise.name == req.name, Exercise.archived.is_(True)).first()
+        if exercise:
+            exercise.archived = False
+            exercise.category = req.category
+            exercise.increment = req.increment
+        else:
+            exercise = Exercise(name=req.name, category=req.category, increment=req.increment)
+            db.add(exercise)
         db.commit()
         db.refresh(exercise)
         return {"exercise_ID": exercise.id, "name": exercise.name}
@@ -170,7 +183,7 @@ def get_template_workout(template_id: int, session_id: int):
 
         template_exercises = db.query(TemplateExercise).filter(
             TemplateExercise.template_id == template_id
-        ).all()
+        ).order_by(TemplateExercise.id).all()
 
         exercise_results = []
         for te in template_exercises:
@@ -229,12 +242,14 @@ def get_recommendation(exercise_id: int, session_id: int):
 def get_templates():
     db = SessionLocal()
     try:
-        templates = db.query(Template).all()
+        templates = db.query(Template).filter(Template.archived.is_(False)).order_by(Template.id).all()
         result = []
 
         for template in templates:
             # TODO: find all template_exercises rows where template_id matches this template's id
-                template_exercises = db.query(TemplateExercise).filter(TemplateExercise.template_id == template.id).all()
+                template_exercises = db.query(TemplateExercise)\
+                    .filter(TemplateExercise.template_id == template.id)\
+                    .order_by(TemplateExercise.id).all()
                 template_exercise_list = []
                 for te in template_exercises:
                     exercise = db.query(Exercise).filter(Exercise.id == te.exercise_id).first()
@@ -248,7 +263,7 @@ def get_templates():
 def get_exercises():
     db = SessionLocal()
     try:
-        exercises = db.query(Exercise).all()
+        exercises = db.query(Exercise).filter(Exercise.archived.is_(False)).order_by(Exercise.id).all()
         return [
             {"id": ex.id, "name": ex.name, "category": ex.category, "increment": ex.increment}
             for ex in exercises
@@ -305,5 +320,162 @@ def get_exercise_history(exercise_id: int, months: int = Query(12, ge=1, le=60))
         points = []
 
         return {"exercise_id": exercise.id, "name": exercise.name, "months": months, "points": points}
+    finally:
+        db.close()
+
+# ---- Editing and removing workouts (templates) and exercises ---------------------------------
+# "Remove" never destroys history. If something has logged sets/sessions it is ARCHIVED
+# (hidden from lists, history and progress graph kept); if it was never used it is deleted.
+
+class UpdateTemplateRequest(BaseModel):
+    name: str
+    exercise_ids: list[int]
+
+
+class UpdateExerciseRequest(BaseModel):
+    name: str | None = None
+    category: str | None = None
+    increment: float | None = None
+
+
+def _clean_name(name: str) -> str:
+    cleaned = " ".join(name.split())
+    if not cleaned:
+        raise HTTPException(status_code=422, detail="Name can't be empty")
+    return cleaned
+
+
+def _active_template(db, template_id: int) -> Template:
+    template = db.query(Template).filter(Template.id == template_id, Template.archived.is_(False)).first()
+    if not template:
+        raise HTTPException(status_code=404, detail="Workout not found")
+    return template
+
+
+def _active_exercise(db, exercise_id: int) -> Exercise:
+    exercise = db.query(Exercise).filter(Exercise.id == exercise_id, Exercise.archived.is_(False)).first()
+    if not exercise:
+        raise HTTPException(status_code=404, detail="Exercise not found")
+    return exercise
+
+
+@router.put("/templates/{template_id}")
+def update_template(template_id: int, req: UpdateTemplateRequest):
+    """Rename a workout and set its exercises (in the given order), in one transaction.
+    Only template_exercises rows change; sessions and sets are never touched."""
+    db = SessionLocal()
+    try:
+        template = _active_template(db, template_id)
+        name = _clean_name(req.name)
+
+        clash = db.query(Template).filter(Template.name == name, Template.id != template_id).first()
+        if clash:
+            detail = "A removed workout already uses that name" if clash.archived else f'A workout called "{name}" already exists'
+            raise HTTPException(status_code=409, detail=detail)
+
+        if not req.exercise_ids:
+            raise HTTPException(status_code=400, detail="A workout needs at least one exercise")
+        if len(set(req.exercise_ids)) != len(req.exercise_ids):
+            raise HTTPException(status_code=400, detail="An exercise can only be in a workout once")
+        found = {e.id: e for e in db.query(Exercise).filter(
+            Exercise.id.in_(req.exercise_ids), Exercise.archived.is_(False)).all()}
+        missing = [i for i in req.exercise_ids if i not in found]
+        if missing:
+            raise HTTPException(status_code=400, detail=f"Unknown exercise id(s): {missing}")
+
+        template.name = name
+        db.query(TemplateExercise).filter(TemplateExercise.template_id == template_id).delete()
+        for exercise_id in req.exercise_ids:  # inserted in order, so row id order = display order
+            db.add(TemplateExercise(template_id=template_id, exercise_id=exercise_id))
+        db.commit()
+        return {
+            "template_id": template_id,
+            "name": name,
+            "exercises": [{"exercise_id": i, "name": found[i].name} for i in req.exercise_ids],
+        }
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
+    finally:
+        db.close()
+
+
+@router.delete("/templates/{template_id}")
+def remove_template(template_id: int):
+    """Archive a workout that has sessions (keeps their history); delete one that was never used."""
+    db = SessionLocal()
+    try:
+        template = _active_template(db, template_id)
+        used = db.query(WorkoutSession.id).filter(WorkoutSession.template_id == template_id).first() is not None
+        if used:
+            template.archived = True
+        else:
+            db.query(TemplateExercise).filter(TemplateExercise.template_id == template_id).delete()
+            db.delete(template)
+        db.commit()
+        return {"template_id": template_id, "result": "archived" if used else "deleted"}
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
+    finally:
+        db.close()
+
+
+@router.patch("/exercises/{exercise_id}")
+def update_exercise(exercise_id: int, req: UpdateExerciseRequest):
+    """Edit an exercise's name, category and/or increment. Its logged sets are unaffected."""
+    db = SessionLocal()
+    try:
+        exercise = _active_exercise(db, exercise_id)
+        if req.name is not None:
+            name = _clean_name(req.name)
+            clash = db.query(Exercise).filter(Exercise.name == name, Exercise.id != exercise_id).first()
+            if clash:
+                detail = "A removed exercise already uses that name" if clash.archived else f'An exercise called "{name}" already exists'
+                raise HTTPException(status_code=409, detail=detail)
+            exercise.name = name
+        if req.category is not None:
+            exercise.category = _clean_name(req.category)
+        if req.increment is not None:
+            if req.increment <= 0:
+                raise HTTPException(status_code=400, detail="Increment must be more than 0")
+            exercise.increment = req.increment
+        db.commit()
+        return {"id": exercise.id, "name": exercise.name, "category": exercise.category, "increment": exercise.increment}
+    except HTTPException:
+        db.rollback()
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
+    finally:
+        db.close()
+
+
+@router.delete("/exercises/{exercise_id}")
+def remove_exercise(exercise_id: int):
+    """Take an exercise out of every workout, then archive it if it has logged sets
+    (history and progress graph kept) or delete it if it was never logged."""
+    db = SessionLocal()
+    try:
+        exercise = _active_exercise(db, exercise_id)
+        removed_from = db.query(TemplateExercise).filter(TemplateExercise.exercise_id == exercise_id).delete()
+        logged = db.query(Set.id).filter(Set.exercise_id == exercise_id).first() is not None
+        if logged:
+            exercise.archived = True
+        else:
+            db.delete(exercise)
+        db.commit()
+        return {"exercise_id": exercise_id, "result": "archived" if logged else "deleted", "removed_from_workouts": removed_from}
+    except HTTPException:
+        raise
+    except Exception as e:
+        db.rollback()
+        raise HTTPException(status_code=400, detail=str(e))
     finally:
         db.close()

@@ -15,7 +15,7 @@ This document covers the system as it is today and the changes planned in Milest
 | Frontend | React 19, **Vite 8.1**, **Tailwind CSS v4.3** via `@tailwindcss/vite` (CSS-first config, no `tailwind.config.js`) | `frontend/` deployed to **Vercel**: https://lifting-app-rho.vercel.app |
 | Backend | FastAPI 0.136, SQLAlchemy 2.0, Pydantic 2, uvicorn | `backend/` deployed to **Railway** (`backend/Procfile`): https://lifting-app-production.up.railway.app |
 | Database | PostgreSQL on Railway (`DATABASE_URL`); falls back to local SQLite `lifting.db` when the variable is unset | Railway |
-| Migrations | **None. Alembic is not set up.** Tables are created by `Base.metadata.create_all()` in `backend/main.py` at import time. `create_all` only creates missing tables and never alters existing ones. | — |
+| Migrations | **Alembic** (since the edit/remove PR). `backend/migrate.py` runs before uvicorn on every deploy (`Procfile`). On the first run it stamps `0001_baseline` on the existing production tables (recorded only, nothing changed), then upgrades to head. `create_all` is gone from `main.py`. | `backend/migrations/` |
 | Tests / CI | None | — |
 
 The facts the brief asked me to check:
@@ -85,10 +85,12 @@ erDiagram
     string name "unique, not null"
     string category "Push / Pull / Legs (free text)"
     float increment "default 5.0"
+    bool archived "0002: hidden, history kept"
   }
   templates {
     int id PK
     string name "unique, not null"
+    bool archived "0002: hidden, history kept"
   }
   template_exercises {
     int id PK
@@ -142,6 +144,10 @@ Every caller is in `frontend/src/App.jsx`. No other client exists.
 | `POST /sets` | `log_set` | `logSet()` | computes `is_pr` and `set_number` on the server |
 | `DELETE /sets/{id}` | `delete_set` | `removeSet()` (Today's sets: × button, then confirm) | added after M1. Deletes one set, then renumbers that session+exercise's remaining sets 1..n so `get_recommendation` stays correct. 404 if missing. Never touches other sessions. |
 | `GET /exercises/{id}/history?months=12` | `get_exercise_history` | `LiftDetailScreen` (progress page) | added after M1, scaffolded for Max: TODOs 1–3 are the core logic (join sets to session dates, keep the best set per month, sort). Best = heaviest, then most reps, then latest date. Response `{exercise_id, name, months, points:[{month, best_weight, reps, date}]}`. Tests: `backend/tests/test_history.py`. Returns `points: []` until the TODOs are written. |
+| `PUT /templates/{id}` | `update_template` | `updateTemplate()` (Edit workout) | renames the workout and replaces its exercise list in order, in one transaction. 409 on a duplicate name; 400 if the list is empty, has duplicates, or has unknown ids. Never touches sessions or sets. |
+| `DELETE /templates/{id}` | `remove_template` | `removeTemplate()` | `archived` if it has sessions (history kept), otherwise `deleted`. |
+| `PATCH /exercises/{id}` | `update_exercise` | `updateExercise()` (Edit lift) | name, category and/or increment; 409 on a duplicate name. |
+| `DELETE /exercises/{id}` | `remove_exercise` | `removeExercise()` | takes it out of every workout, then `archived` if it has logged sets, otherwise `deleted`. Re-creating it with `POST /exercises` and the same name restores it and its history. The same goes for workouts. |
 | `GET /recommend/{exercise_id}?session_id=` | `get_recommendation` | `logSet()` after each set; also called internally by `get_template_workout` | response shape varies, see below |
 
 The `GET /recommend` response comes in two shapes:
@@ -349,9 +355,9 @@ Max writes the core logic: the body of the layout transaction (validation plus u
 
 ## 3. Cross-cutting decisions
 
-### 3.1 Alembic (needed before M2)
+### 3.1 Alembic (now set up)
 
-Alembic is not set up. The plan, which happens at the start of M2 and only after Max has backed up the database:
+Done in the edit/remove PR, with automatic stamping in `migrate.py` instead of a manual `alembic stamp`. For a new migration, add a revision to `backend/migrations/versions/` and add a test, then remind Max to back up before merging. The original plan, kept for reference:
 1. Add `alembic` to `backend/requirements.txt` and re-save the file as UTF-8.
 2. Run `alembic init` in `backend/` and have `env.py` read `DATABASE_URL` using the same `postgres://` fix as `database.py`.
 3. Write a **baseline** revision that matches the current schema exactly, then run `alembic stamp head` against production. Stamping records the version and runs no DDL.

@@ -4,10 +4,11 @@ import { monthLabel } from '../lib/months.js'
 import { Screen, BackButton, Eyebrow, SectionLabel, Card, ErrorBanner } from '../components/ui.jsx'
 import { Skeleton, SkeletonGroup } from '../components/Skeleton.jsx'
 import ProgressChart from '../components/ProgressChart.jsx'
+import { PencilIcon } from '../components/icons.jsx'
 
 const MONTHS = 12
 
-export default function LiftDetailScreen({ exerciseId, name, onBack, backLabel }) {
+export default function LiftDetailScreen({ exerciseId, name, onBack, backLabel, onEdit }) {
   const [history, setHistory] = useState(null) // null = loading
   const [error, setError] = useState(null)
   const [attempt, setAttempt] = useState(0)
@@ -32,7 +33,18 @@ export default function LiftDetailScreen({ exerciseId, name, onBack, backLabel }
 
   return (
     <Screen>
-      <BackButton onClick={onBack} label={backLabel} />
+      <div className="flex items-start justify-between">
+        <BackButton onClick={onBack} label={backLabel} />
+        {onEdit && (
+          <button
+            type="button"
+            onClick={onEdit}
+            className="inline-flex min-h-12 items-center gap-1.5 rounded-xl border-2 border-mist px-3 text-sm font-bold text-charcoal transition active:scale-95"
+          >
+            <PencilIcon className="size-4" /> Edit lift
+          </button>
+        )}
+      </div>
       <Eyebrow>Progress · last {MONTHS} months</Eyebrow>
       <h1 className="mb-6 text-[2rem] leading-tight font-bold tracking-tight text-charcoal">{history?.name ?? name}</h1>
 
