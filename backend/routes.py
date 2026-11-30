@@ -302,22 +302,27 @@ def get_exercise_history(exercise_id: int, months: int = Query(12, ge=1, le=60))
 
         since = _start_of_month_n_months_ago(months)
 
-        # TODO(Max) 1: fetch every set for this exercise together with its session's date,
-        #   keeping only sessions on or after `since`.
-        #   Hint: a set doesn't store a date; its session does. Query both columns and join:
-        #   db.query(Set, WorkoutSession.date).join(WorkoutSession, Set.session_id == WorkoutSession.id)...
-        rows = []
+        # 1. Every set for this lift, paired with its session's date (a set has no date of its own),
+        #    only from sessions inside the window.
+        rows = db.query(Set, WorkoutSession.date)\
+            .join(WorkoutSession, Set.session_id == WorkoutSession.id)\
+            .filter(Set.exercise_id == exercise_id, WorkoutSession.date >= since)\
+            .all()
 
-        # TODO(Max) 2: keep the best set per month. Key: session_date.strftime("%Y-%m").
-        #   C++ picture: std::map<std::string, Best> best; for each row:
-        #   if (!best.count(key) || isBetter(row, best[key])) best[key] = row;
-        #   Tip: comparing tuples like (weight, reps, date) does the tie-breaking for you.
-        best_by_month = {}
+        # 2. Best set per month. Tuples compare left to right, so (weight, reps, date) means:
+        #    heavier wins; same weight -> more reps wins; still tied -> the later date wins.
+        best_by_month = {}  # "2026-08" -> (weight, reps, session_date)
+        for s, session_date in rows:
+            month = session_date.strftime("%Y-%m")
+            candidate = (s.weight, s.reps, session_date)
+            if month not in best_by_month or candidate > best_by_month[month]:
+                best_by_month[month] = candidate
 
-        # TODO(Max) 3: turn best_by_month into a list sorted oldest -> newest, each item shaped
-        #   {"month": "2026-08", "best_weight": 185.0, "reps": 8, "date": "2026-08-14"}
-        #   (date as an ISO string: session_date.date().isoformat())
-        points = []
+        # 3. One point per month, oldest first ("YYYY-MM" strings sort chronologically).
+        points = [
+            {"month": month, "best_weight": weight, "reps": reps, "date": session_date.date().isoformat()}
+            for month, (weight, reps, session_date) in sorted(best_by_month.items())
+        ]
 
         return {"exercise_id": exercise.id, "name": exercise.name, "months": months, "points": points}
     finally:
