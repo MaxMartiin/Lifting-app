@@ -25,7 +25,7 @@
 - [ ] Connect the Claude in Chrome extension (it wasn't connected), so the agent can check the app in Chrome.
 - [ ] Decide on rule 8: install the "security-guidance" plugin, or change the rule to the `security-review` skill?
 - [ ] Should the "How to work with me" section be added to CLAUDE.md?
-- [ ] iPhone test of M1 on the Vercel preview URL for the M1 PR: Share > Add to Home Screen, open it full screen, check the splash, turn on airplane mode, and check the offline screen.
+- [ ] iPhone test of M1 (steps are in PR #2). The preview (https://lifting-app-git-m1-look-and-feel-pwa-maxmartiinn.vercel.app) is behind Vercel Deployment Protection, and an installed iOS app can't get past that login. Choose one: turn on a protection-bypass "Shareable Link" in Vercel for the preview, turn off protection for previews, or test on production after merging.
 - [ ] Review and merge PR #1 (docs), then the M1 PR.
 - [ ] Before M2: **back up the Railway Postgres database**.
 - [ ] Open questions for M2/M3: should the 5–8 rep range be fixed or set per lift? Should there be a unique `(template_id, exercise_id)`?
