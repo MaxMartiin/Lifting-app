@@ -6,7 +6,7 @@ export default function TemplateListScreen({ templates, onSelect, onNew, onManag
   return (
     <Screen>
       <div className="mb-6 flex items-center justify-between">
-        <Mark className="h-7 w-auto" title="Lifting" />
+        <Mark className="h-7 w-auto" title="Max Lifts" />
       </div>
       <Eyebrow>Let's get it</Eyebrow>
       <Title>Today's workout</Title>
