@@ -15,8 +15,11 @@
 - [x] M1: vite-plugin-pwa with an app-shell-only precache, no runtime caching of API calls; manifest; iOS meta tags
 - [x] M1: lint is clean (both existing react-hooks errors fixed); build passes; preview serves the manifest, service worker and icons (checked over HTTP)
 
+- [x] M1: browser test in headless Chrome at the iPhone viewport with a mocked API, **43/43 passing**. Covered: splash and "Waking up the server…", skeletons, palette-only computed colours, tap targets of 44px or more, no overflow, active service worker, Chrome reports the manifest as installable, a failed save shows an error and records nothing, a successful save bumps the recommendation, offline mid-workout and recovery, offline cold launch from the service worker cache, a cache holding no API responses, and server-down retry. A read-only smoke test against the real API loaded 5 workouts in 0.4 s.
+- [x] M1 fix from testing: the error screens retry automatically every 5 s, because `navigator.onLine` can stay true with no real connection.
+
 ## Next
-1. Check in Chrome once the Claude extension is connected: 390×844 viewport, manifest and installability, offline mode in DevTools.
+1. (Optional) Repeat the check with the Claude in Chrome extension once it's connected.
 2. Run the code-review and security-review plugins on the M1 PR (rule 8) and fix their findings.
 3. Max: phone test on the Vercel preview URL (see to-dos). Once it passes, merge PR #1, then the M1 PR.
 4. M2: start with a plan. Alembic setup comes first, after Max backs up the database.

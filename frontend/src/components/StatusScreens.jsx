@@ -50,7 +50,10 @@ export function ServerErrorScreen({ message, onRetry }) {
     <Centered label="Server unavailable">
       <AlertIcon className="size-14 text-charcoal" />
       <h1 className="mt-5 text-2xl font-bold text-charcoal">Can't reach the server</h1>
-      <p className="mt-3 text-base leading-relaxed text-charcoal">{message}</p>
+      <p className="mt-3 text-base leading-relaxed text-charcoal">
+        {message && `${message} `}Check your connection. If the server is restarting, it can take a minute.
+      </p>
+      <p className="mt-2 text-sm font-semibold text-charcoal">Retrying automatically…</p>
       <Button className="mt-8" onClick={onRetry}>Try again</Button>
     </Centered>
   )

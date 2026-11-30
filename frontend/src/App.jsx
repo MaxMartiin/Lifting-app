@@ -11,6 +11,7 @@ import NewTemplateScreen from './screens/NewTemplateScreen.jsx'
 
 const STORAGE_KEY = 'lifting_session'
 const SLOW_MS = 3000 // after this long, the splash says "Waking up the server…"
+const AUTO_RETRY_MS = 5000 // retry interval while the first load is failing
 
 /** The in-progress workout from localStorage, read once on startup. */
 function readSavedSession() {
@@ -69,6 +70,15 @@ function App() {
     setBoot({ status: 'loading', slow: false, error: null })
     setBootAttempt((n) => n + 1)
   }, [])
+
+  // While the first load is failing, retry quietly every few seconds. navigator.onLine can
+  // stay true with no real connection (dead Wi-Fi, captive portal), so the "online" event
+  // alone isn't enough. The error screen stays up until a retry succeeds.
+  useEffect(() => {
+    if (boot.status !== 'error') return
+    const t = setTimeout(() => setBootAttempt((n) => n + 1), AUTO_RETRY_MS)
+    return () => clearTimeout(t)
+  }, [boot])
 
   // When the connection comes back after a failed first load, retry automatically.
   const bootStatus = useRef(boot.status)
@@ -181,7 +191,10 @@ function App() {
     return boot.error?.kind === 'offline' ? (
       <OfflineScreen onRetry={retryBootstrap} />
     ) : (
-      <ServerErrorScreen message={boot.error?.message} onRetry={retryBootstrap} />
+      <ServerErrorScreen
+        message={boot.error?.kind === 'http' ? boot.error.message : null}
+        onRetry={retryBootstrap}
+      />
     )
   }
 
