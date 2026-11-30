@@ -2,30 +2,38 @@
 
 > When Max says **"continue lifting development"** in a new session: read CLAUDE.md, docs/ARCHITECTURE.md, then this file, and pick up at **Next**.
 
-**Current milestone:** Step 0 (docs) is done. Waiting for Max's OK on the **M1 plan**.
+**Current milestone:** M1 (look and feel + installable app). Built on branch `m1-look-and-feel-pwa`; PR open. **Waiting on Max's phone test.**
 **Last updated:** 2026-11-29
 
 ## Done
-- [x] Step 0: read the codebase. Findings: Vite 8, Tailwind v4, backend on Railway, Postgres, **no Alembic**. Every endpoint caller is in `frontend/src/App.jsx`.
-- [x] Step 0: wrote `docs/ARCHITECTURE.md`, `CLAUDE.md`, `GEMINI.md`, and this file. Opened branch `docs/architecture` and its PR.
-- [x] Step 0: finished rule 7 and added rules 8–11 to CLAUDE.md and ARCHITECTURE.md.
+- [x] Step 0: docs, CLAUDE.md, GEMINI.md, this file (PR #1, branch `docs/architecture`). Rules 1–11 are complete.
+- [x] M1: palette tokens in Tailwind v4 `@theme`, with the default palette removed (raw colours produce no CSS)
+- [x] M1: App.jsx split into `screens/`, restyled mobile-first with 48px+ tap targets and screen transitions
+- [x] M1: `lib/api.js` checks every response. A failed set save now shows an error and is not recorded locally (this was a known issue).
+- [x] M1: skeletons on every data view; splash with "Waking up the server…" after 3 s; offline and server-error screens
+- [x] M1: original barbell mark plus `npm run icons` (SVG, favicon, 192, 512, 512 maskable, 180 apple-touch)
+- [x] M1: vite-plugin-pwa with an app-shell-only precache, no runtime caching of API calls; manifest; iOS meta tags
+- [x] M1: lint is clean (both existing react-hooks errors fixed); build passes; preview serves the manifest, service worker and icons (checked over HTTP)
+
+- [x] M1: browser test in headless Chrome at the iPhone viewport with a mocked API, **43/43 passing**. Covered: splash and "Waking up the server…", skeletons, palette-only computed colours, tap targets of 44px or more, no overflow, active service worker, Chrome reports the manifest as installable, a failed save shows an error and records nothing, a successful save bumps the recommendation, offline mid-workout and recovery, offline cold launch from the service worker cache, a cache holding no API responses, and server-down retry. A read-only smoke test against the real API loaded 5 workouts in 0.4 s.
+- [x] M1 fix from testing: the error screens retry automatically every 5 s, because `navigator.onLine` can stay true with no real connection.
 
 ## Next
-1. Max approves (or edits) the M1 plan posted in the PR / chat.
-2. M1 on branch `m1-look-and-feel-pwa`, in this order:
-   1. Theme tokens and splitting `App.jsx` into screens, restyled
-   2. API wrapper with error handling, skeletons, splash with "Waking up the server…"
-   3. Icon SVG and the icon-generation script
-   4. vite-plugin-pwa, manifest, iOS meta tags, offline screen
-   5. Lighthouse check, then the iPhone install test (Max)
+1. (Optional) Repeat the check with the Claude in Chrome extension once it's connected.
+2. Run the code-review and security-review plugins on the M1 PR (rule 8) and fix their findings.
+3. Max: phone test on the Vercel preview URL (see to-dos). Once it passes, merge PR #1, then the M1 PR.
+4. M2: start with a plan. Alembic setup comes first, after Max backs up the database.
 
 ## Max's open to-dos
-- [ ] Review and merge the docs PR.
-- [ ] OK the M1 plan.
-- [ ] Before M2: **back up the Railway Postgres database** (Alembic gets set up at the start of M2).
-- [ ] Open questions for M2/M3:
-  - Keep the rep range fixed at 5–8 for every lift, or make it per lift (`rep_min`/`rep_max`)?
-  - Add a unique constraint on `(template_id, exercise_id)`? I'll check prod for duplicates first.
+- [ ] Connect the Claude in Chrome extension (it wasn't connected), so the agent can check the app in Chrome.
+- [ ] Decide on rule 8: install the "security-guidance" plugin, or change the rule to the `security-review` skill?
+- [ ] Should the "How to work with me" section be added to CLAUDE.md?
+- [ ] iPhone test of M1 (steps are in PR #2). The preview (https://lifting-app-git-m1-look-and-feel-pwa-maxmartiinn.vercel.app) is behind Vercel Deployment Protection, and an installed iOS app can't get past that login. Choose one: turn on a protection-bypass "Shareable Link" in Vercel for the preview, turn off protection for previews, or test on production after merging.
+- [ ] Review and merge PR #1 (docs), then the M1 PR.
+- [ ] Before M2: **back up the Railway Postgres database**.
+- [ ] Open questions for M2/M3: should the 5–8 rep range be fixed or set per lift? Should there be a unique `(template_id, exercise_id)`?
 
 ## Known issues (logged, not yet fixed)
-See ARCHITECTURE.md §1.8: UTF-16 requirements files, `logSet` ignores failed saves, README is stale, Vite boilerplate is still in the repo.
+- UTF-16 `requirements.txt` files and the stale README (ARCHITECTURE.md §1.8).
+- `npm audit`: 4 high in build-time deps (vite/postcss/nanoid via Tailwind and Vite); no shipped code is affected. Bump them after M1.
+- There is no way to abandon a workout midway. The Finish button only appears once every lift has a set, which matches the old behaviour.
