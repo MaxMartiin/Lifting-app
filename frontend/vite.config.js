@@ -33,7 +33,7 @@ export default defineConfig({
     htmlTokens,
     VitePWA({
       registerType: 'autoUpdate',
-      injectRegister: 'script-defer',
+      injectRegister: false, // registered in src/lib/registerUpdates.js (auto-reload when idle)
       includeAssets: ['favicon.svg', 'icon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Max Lifts',

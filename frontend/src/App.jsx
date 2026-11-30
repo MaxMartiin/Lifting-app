@@ -126,17 +126,33 @@ function App() {
    * Returns a warning string if the set saved but the next recommendation couldn't be fetched.
    */
   async function logSet(exerciseId, weight, reps) {
-    await api('/sets', { method: 'POST', body: { session_id: sessionId, exercise_id: exerciseId, weight, reps } })
-    setTodaysSets((prev) => [...prev, { exerciseId, weight, reps }])
+    const saved = await api('/sets', { method: 'POST', body: { session_id: sessionId, exercise_id: exerciseId, weight, reps } })
+    setTodaysSets((prev) => [...prev, { id: saved.id, exerciseId, weight, reps }])
+    return (await refreshRecommendation(exerciseId))
+      ? null
+      : "Set saved. Couldn't refresh the suggested weight, so adjust it by hand."
+  }
+
+  /** Deletes a logged set. Throws if the server didn't delete it, in which case nothing changes locally. */
+  async function removeSet(set) {
+    await api(`/sets/${set.id}`, { method: 'DELETE' })
+    setTodaysSets((prev) => prev.filter((s) => s.id !== set.id))
+    return (await refreshRecommendation(set.exerciseId))
+      ? null
+      : "Set removed. Couldn't refresh the suggested weight, so adjust it by hand."
+  }
+
+  /** Returns true if the recommendation was refreshed. */
+  async function refreshRecommendation(exerciseId) {
     try {
       const rec = await api(`/recommend/${exerciseId}?session_id=${sessionId}`)
       setWorkout((prev) => ({
         ...prev,
         exercises: prev.exercises.map((ex) => (ex.exercise_id === exerciseId ? { ...ex, recommendation: rec } : ex)),
       }))
-      return null
+      return true
     } catch {
-      return "Set saved. Couldn't refresh the suggested weight, so adjust it by hand."
+      return false
     }
   }
 
@@ -211,6 +227,7 @@ function App() {
         setsToday={todaysSets.filter((s) => s.exerciseId === exercise.exercise_id)}
         completedIds={completedIds}
         onLogSet={(w, r) => logSet(exercise.exercise_id, w, r)}
+        onRemoveSet={removeSet}
         onSelectExercise={setCurrentExerciseId}
         onFinishWorkout={finishWorkout}
         onEndWorkout={todaysSets.length > 0 ? finishWorkout : reset}

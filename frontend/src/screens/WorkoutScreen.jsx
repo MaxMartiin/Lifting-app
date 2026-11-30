@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Screen, Eyebrow, SectionLabel, Button, Card, ErrorBanner } from '../components/ui.jsx'
 import { Skeleton, SkeletonGroup } from '../components/Skeleton.jsx'
-import { CheckIcon, ChevronRightIcon, DotIcon, MinusIcon, PlusIcon } from '../components/icons.jsx'
+import { CheckIcon, ChevronRightIcon, DotIcon, MinusIcon, PlusIcon, XIcon } from '../components/icons.jsx'
 
 const REP_MIN = 5
 const REP_MAX = 8
@@ -19,6 +19,7 @@ export default function WorkoutScreen({
   setsToday,
   completedIds,
   onLogSet,
+  onRemoveSet,
   onSelectExercise,
   onFinishWorkout,
   onEndWorkout,
@@ -40,21 +41,7 @@ export default function WorkoutScreen({
         onLogSet={onLogSet}
       />
 
-      {setsToday.length > 0 && (
-        <section aria-labelledby="todays-sets" className="mb-6 animate-fade-in">
-          <SectionLabel id="todays-sets">Today's sets</SectionLabel>
-          <Card className="divide-y-2 divide-mist">
-            {setsToday.map((s, i) => (
-              <div key={i} className="flex items-center justify-between px-4 py-3.5 text-base">
-                <span className="text-charcoal">Set {i + 1}</span>
-                <span className="font-bold tabular-nums text-charcoal">
-                  {s.weight} lbs × {s.reps}
-                </span>
-              </div>
-            ))}
-          </Card>
-        </section>
-      )}
+      {setsToday.length > 0 && <TodaysSets sets={setsToday} onRemoveSet={onRemoveSet} />}
 
       <section aria-labelledby="exercise-list" className="mb-6">
         <SectionLabel id="exercise-list">Exercises</SectionLabel>
@@ -101,6 +88,94 @@ export default function WorkoutScreen({
 
       {!allDone && <EndEarly totalSets={totalSets} onEnd={onEndWorkout} />}
     </Screen>
+  )
+}
+
+/**
+ * Today's sets for the current lift. Each one can be removed (two taps: Remove, then confirm).
+ * Sets logged by the app before this update have no id, so they can't be removed here.
+ */
+function TodaysSets({ sets, onRemoveSet }) {
+  const [confirmId, setConfirmId] = useState(null)
+  const [busyId, setBusyId] = useState(null)
+  const [error, setError] = useState(null)
+  const [warning, setWarning] = useState(null)
+
+  async function remove(set) {
+    setBusyId(set.id)
+    setError(null)
+    setWarning(null)
+    try {
+      const warn = await onRemoveSet(set)
+      setConfirmId(null)
+      if (warn) setWarning(warn)
+    } catch (err) {
+      setError(`Set not removed. ${err.message}`)
+    } finally {
+      setBusyId(null)
+    }
+  }
+
+  const hasLegacy = sets.some((s) => s.id == null)
+
+  return (
+    <section aria-labelledby="todays-sets" className="mb-6 animate-fade-in">
+      <SectionLabel id="todays-sets">Today's sets</SectionLabel>
+      <ErrorBanner message={error} />
+      <ErrorBanner message={warning} onDismiss={() => setWarning(null)} />
+      <Card className="divide-y-2 divide-mist">
+        {sets.map((s, i) => {
+          const label = `Set ${i + 1}`
+          const detail = `${s.weight} lbs × ${s.reps}`
+          if (s.id != null && confirmId === s.id) {
+            return (
+              <div key={s.id} className="flex items-center gap-2 px-3 py-2.5 animate-fade-in">
+                <span className="min-w-0 flex-1 text-sm font-bold text-charcoal">
+                  Remove {label.toLowerCase()} ({detail})?
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setConfirmId(null)}
+                  disabled={busyId === s.id}
+                  className="min-h-11 rounded-xl border-2 border-mist px-3 text-sm font-semibold text-charcoal active:scale-95"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => remove(s)}
+                  disabled={busyId === s.id}
+                  className="min-h-11 rounded-xl bg-slate px-3 text-sm font-bold text-ivory active:scale-95 disabled:opacity-40"
+                >
+                  {busyId === s.id ? 'Removing…' : 'Remove'}
+                </button>
+              </div>
+            )
+          }
+          return (
+            <div key={s.id ?? `legacy-${i}`} className="flex items-center gap-3 py-1.5 pr-2 pl-4 text-base">
+              <span className="text-charcoal">{label}</span>
+              <span className="flex-1 text-right font-bold tabular-nums text-charcoal">{detail}</span>
+              {s.id != null ? (
+                <button
+                  type="button"
+                  aria-label={`Remove ${label.toLowerCase()}, ${detail}`}
+                  onClick={() => setConfirmId(s.id)}
+                  className="flex size-11 shrink-0 items-center justify-center rounded-xl text-charcoal active:scale-90"
+                >
+                  <XIcon className="size-5" />
+                </button>
+              ) : (
+                <span className="size-11 shrink-0" aria-hidden="true" />
+              )}
+            </div>
+          )
+        })}
+      </Card>
+      {hasLegacy && (
+        <p className="mt-2 text-xs text-charcoal">Sets logged before the last update can't be removed here.</p>
+      )}
+    </section>
   )
 }
 
