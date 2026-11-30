@@ -3,3 +3,5 @@ __pycache__/
 *.db
 .env
 .DS_Store
+# Local database backups (contain your data; never commit)
+backups/
