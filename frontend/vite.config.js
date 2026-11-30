@@ -36,8 +36,8 @@ export default defineConfig({
       injectRegister: 'script-defer',
       includeAssets: ['favicon.svg', 'icon.svg', 'apple-touch-icon.png'],
       manifest: {
-        name: 'Lifting',
-        short_name: 'Lifting',
+        name: 'Max Lifts',
+        short_name: 'Max Lifts',
         description: 'Progressive overload tracker',
         start_url: '/',
         scope: '/',

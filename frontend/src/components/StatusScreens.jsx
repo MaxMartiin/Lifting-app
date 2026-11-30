@@ -17,9 +17,9 @@ function Centered({ children, label }) {
 
 export function Splash({ slow }) {
   return (
-    <Centered label="Loading Lifting">
+    <Centered label="Loading Max Lifts">
       <Mark className="h-16 w-auto" />
-      <p className="mt-5 text-xl font-bold tracking-[0.22em] uppercase text-charcoal">Lifting</p>
+      <p className="mt-5 text-xl font-bold tracking-[0.22em] uppercase text-charcoal">Max Lifts</p>
       <div role="status" aria-live="polite" className="mt-6 min-h-6">
         {slow ? (
           <p className="text-sm font-semibold text-charcoal animate-fade-in">Waking up the server…</p>

@@ -16,6 +16,7 @@
 - [x] M1: lint is clean (both existing react-hooks errors fixed); build passes; preview serves the manifest, service worker and icons (checked over HTTP)
 
 - [x] M1: browser test in headless Chrome at the iPhone viewport with a mocked API, **43/43 passing**. Covered: splash and "Waking up the server…", skeletons, palette-only computed colours, tap targets of 44px or more, no overflow, active service worker, Chrome reports the manifest as installable, a failed save shows an error and records nothing, a successful save bumps the recommendation, offline mid-workout and recovery, offline cold launch from the service worker cache, a cache holding no API responses, and server-down retry. A read-only smoke test against the real API loaded 5 workouts in 0.4 s.
+- [x] M1: app renamed "Max Lifts" (tab title, home-screen name, manifest name/short_name, splash), at Max's request. This replaces "Lifting" from the original brief.
 - [x] M1 fix from testing: the error screens retry automatically every 5 s, because `navigator.onLine` can stay true with no real connection.
 
 ## Next
