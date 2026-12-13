@@ -4,7 +4,7 @@
 
 **Production check after #8:** the new endpoints are served; `GET /templates` and `GET /exercises` return 200 (they read `archived`, so the migration ran); 5 workouts and 18 exercises, the same as before.
 **Current milestone:** M1 (look and feel + installable app). Built on branch `m1-look-and-feel-pwa`; PR open. **Waiting on Max's phone test.**
-**Last updated:** 2026-11-29
+**Last updated:** 2026-12-13
 
 ## Done
 - [x] Step 0: docs, CLAUDE.md, GEMINI.md, this file (PR #1, branch `docs/architecture`). Rules 1–11 are complete.
@@ -24,6 +24,7 @@
 - [x] Post-M1: progress page per lift (frontend done; headless 70/70). `GET /exercises/{id}/history` is **scaffolded**: until Max writes TODOs 1–3 it returns no points, and the page shows its empty state.
 - [x] Post-M1 (PR #8, merged and live 2026-11-30; Max chose to skip the backup): edit and remove workouts and exercises. Removing archives anything with history and deletes anything unused; re-creating by name restores it. Alembic is set up, with migration 0002 adding `archived`. Backend tests 12/12 (plus Max's 4 history TODOs); headless browser 90/90. The migration is tested on SQLite only, since no local Postgres was available.
 - [x] Post-M1: `get_exercise_history` logic written by Claude at Max's request (walkthrough given in chat). Backend tests 16/16; progress graphs show real data.
+- [x] Post-M1: "Last time" line on the workout screen. It shows the top set (heaviest, ties go to more reps) from the last workout that had that lift, e.g. "Last time: 185 × 6 · Dec 8", and is hidden if the lift has no history. Adds a `last_top_set` field to `GET /templates/{id}/workout`; nothing else changes and there's no schema change. Backend tests 21/21; lint and build pass; checked headless at iPhone size with a mocked API. Branch `claude/last-top-set`. **Waiting on Max's review and phone test.**
 - [x] M1 fix from testing: the error screens retry automatically every 5 s, because `navigator.onLine` can stay true with no real connection.
 
 ## Next

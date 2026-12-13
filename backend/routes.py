@@ -192,7 +192,8 @@ def get_template_workout(template_id: int, session_id: int):
             exercise_results.append({
                 "exercise_id": te.exercise_id,
                 "name": exercise.name if exercise else "Unknown",
-                "recommendation": recommendation
+                "recommendation": recommendation,
+                "last_top_set": _last_top_set(db, te.exercise_id, session_id),
             })
 
         return {
@@ -202,6 +203,30 @@ def get_template_workout(template_id: int, session_id: int):
         }
     finally:
         db.close()
+
+def _last_top_set(db, exercise_id: int, current_session_id: int):
+    """The top set for this lift from the most recent OTHER session that has sets for it.
+
+    Top set = heaviest weight, then most reps, then the earliest set (lowest set_number).
+    Returns {weight, reps, date} or None if the lift has never been done before.
+    """
+    last_session = (
+        db.query(WorkoutSession)
+        .join(Set, Set.session_id == WorkoutSession.id)
+        .filter(Set.exercise_id == exercise_id, WorkoutSession.id != current_session_id)
+        .order_by(WorkoutSession.date.desc(), WorkoutSession.id.desc())
+        .first()
+    )
+    if last_session is None:
+        return None
+
+    sets = db.query(Set).filter(Set.session_id == last_session.id, Set.exercise_id == exercise_id).all()
+    top = max(sets, key=lambda s: (s.weight, s.reps, -s.set_number))
+    return {
+        "weight": top.weight,
+        "reps": top.reps,
+        "date": last_session.date.isoformat() if last_session.date else None,
+    }
 
 @router.get("/recommend/{exercise_id}")
 def get_recommendation(exercise_id: int, session_id: int):

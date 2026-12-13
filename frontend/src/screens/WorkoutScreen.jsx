@@ -12,6 +12,26 @@ function recommendedWeight(rec) {
   return rec?.recommended_weight ?? rec?.weight ?? null
 }
 
+/** "Dec 8" from the server's UTC timestamp (sent without a timezone suffix). */
+function shortDate(iso) {
+  if (!iso) return null
+  const d = new Date(/[zZ]|[+-]\d\d:?\d\d$/.test(iso) ? iso : `${iso}Z`)
+  if (Number.isNaN(d.getTime())) return null
+  return d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
+}
+
+/** Top set from the last workout with this lift. Hidden when the lift has no history. */
+function LastTime({ topSet }) {
+  if (!topSet) return null
+  const date = shortDate(topSet.date)
+  return (
+    <p className="mb-5 -mt-2 text-base font-semibold text-charcoal">
+      Last time: <span className="font-bold tabular-nums">{topSet.weight} × {topSet.reps}</span>
+      {date && <span> · {date}</span>}
+    </p>
+  )
+}
+
 export default function WorkoutScreen({
   templateName,
   exercise,
@@ -43,6 +63,8 @@ export default function WorkoutScreen({
           <ChartIcon className="size-4" /> Progress
         </button>
       </div>
+
+      <LastTime topSet={exercise.last_top_set} />
 
       {/* Keyed so the weight resets whenever the exercise or its recommendation changes. */}
       <LogPanel
